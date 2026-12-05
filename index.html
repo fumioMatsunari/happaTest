@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>まるい葉っぱと小さな生き物（試作）</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(180deg, #E8F6FF 0%, #F7FCFF 58%, #DFF2C8 58%, #C8E6A4 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    touch-action: manipulation;
+    font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  }
+
+  /* 画面いっぱいのタッチ領域 */
+  #touch-area {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+  }
+
+  svg {
+    width: min(95vw, 88vh);
+    height: min(95vw, 88vh);
+    max-width: 840px;
+    max-height: 840px;
+    overflow: visible;
+  }
+
+  /* 草原のやさしいゆらぎ */
+  @keyframes grass-sway {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+
+  .sway-l { animation: grass-sway 3.2s ease-in-out infinite; }
+  .sway-c { animation: grass-sway 3.6s ease-in-out infinite; }
+  .sway-r { animation: grass-sway 3.0s ease-in-out infinite; }
+
+  /* 葉っぱの色変化とぷにゅっと弾む動き */
+  .leaf-body {
+    transition: fill 0.45s ease, stroke 0.45s ease;
+  }
+
+  .leaf-puff {
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-box: fill-box;
+    transform-origin: center bottom;
+  }
+
+  .step-yellowgreen .leaf-puff {
+    transform: scale(1.08, 0.96);
+  }
+
+  .step-yellow .leaf-puff {
+    transform: scale(1.15, 1.04);
+  }
+
+  /* 葉っぱの後ろから出てくる生き物共通 */
+  .creature {
+    opacity: 0;
+    transform: translateY(28px) scale(0.45);
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+  }
+
+  /* 1) てんとうむし：上へひょっこり＆ぷるっと揺れる */
+  @keyframes ladybug-pop {
+    0% { opacity: 0; transform: translateY(28px) scale(0.45); }
+    70% { opacity: 1; transform: translateY(-22px) scale(1.12); }
+    100% { opacity: 1; transform: translateY(-16px) scale(1.05); }
+  }
+
+  @keyframes ladybug-wiggle {
+    0%, 100% { transform: translateY(-16px) scale(1.05) rotate(0deg); }
+    50% { transform: translateY(-21px) scale(1.08) rotate(-5deg); }
+  }
+
+  .step-yellow .ladybug-anim {
+    opacity: 1;
+    animation: ladybug-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               ladybug-wiggle 2.2s ease-in-out 0.55s infinite;
+  }
+
+  /* 2) かたつむり：横へすーっとひょっこり顔を出す */
+  @keyframes snail-pop {
+    0% { opacity: 0; transform: translate(22px, 16px) scale(0.5); }
+    75% { opacity: 1; transform: translate(-18px, -10px) scale(1.1); }
+    100% { opacity: 1; transform: translate(-12px, -8px) scale(1.05); }
+  }
+
+  @keyframes snail-rock {
+    0%, 100% { transform: translate(-12px, -8px) scale(1.05) rotate(0deg); }
+    50% { transform: translate(-16px, -8px) scale(1.08) rotate(-4deg); }
+  }
+
+  .step-yellow .snail-anim {
+    opacity: 1;
+    animation: snail-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+               snail-rock 2.5s ease-in-out 0.6s infinite;
+  }
+
+  /* 3) 小鳥：ぴょこんと飛び出して弾む */
+  @keyframes bird-pop {
+    0% { opacity: 0; transform: translateY(26px) scale(0.4); }
+    65% { opacity: 1; transform: translate(10px, -30px) scale(1.15); }
+    100% { opacity: 1; transform: translate(6px, -22px) scale(1.08); }
+  }
+
+  @keyframes bird-hop {
+    0%, 100% { transform: translate(6px, -22px) scale(1.08); }
+    50% { transform: translate(6px, -30px) scale(1.12); }
+  }
+
+  .step-yellow .bird-anim {
+    opacity: 1;
+    animation: bird-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               bird-hop 1.9s ease-in-out 0.55s infinite;
+  }
+</style>
+</head>
+<body>
+
+<div id="touch-area" role="button" aria-label="まるい葉っぱをさわる">
+  <svg viewBox="0 0 600 500" id="meadow-scene">
+
+    <!-- 左：まるい葉っぱ＆てんとうむし -->
+    <g id="wrap-left" class="sway-l">
+      <g id="leaf-unit-0" class="step-green">
+        <!-- 葉っぱの後ろから出てくるてんとうむし -->
+        <g class="creature ladybug-anim">
+          <ellipse cx="148" cy="212" rx="24" ry="20" fill="#FF595E" stroke="#C93B40" stroke-width="3" />
+          <circle cx="148" cy="192" r="11" fill="#3B2F2F" />
+          <line x1="148" y1="194" x2="148" y2="231" stroke="#3B2F2F" stroke-width="3" />
+          <circle cx="138" cy="208" r="3.5" fill="#3B2F2F" />
+          <circle cx="158" cy="208" r="3.5" fill="#3B2F2F" />
+          <circle cx="140" cy="221" r="3.5" fill="#3B2F2F" />
+          <circle cx="156" cy="221" r="3.5" fill="#3B2F2F" />
+          <circle cx="144" cy="190" r="1.5" fill="#FFFFFF" />
+          <circle cx="152" cy="190" r="1.5" fill="#FFFFFF" />
+        </g>
+
+        <!-- まるい葉っぱ（左） -->
+        <g class="leaf-puff">
+          <path d="M148 310 Q148 282 148 272" stroke="#5C8D3E" stroke-width="5" stroke-linecap="round" fill="none" />
+          <circle cx="148" cy="242" r="42" class="leaf-body" fill="#52B788" stroke="#388E66" stroke-width="3.5" />
+          <path d="M148 212 L148 274 M148 236 L130 224 M148 248 L166 235" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+        </g>
+      </g>
+    </g>
+
+    <!-- 中央：まるい葉っぱ＆かたつむり -->
+    <g id="wrap-center" class="sway-c">
+      <g id="leaf-unit-1" class="step-green">
+        <!-- 葉っぱの後ろから出てくるかたつむり -->
+        <g class="creature snail-anim">
+          <path d="M276 232 Q296 236 322 230 Q330 224 324 218 Q316 218 312 222 L280 222 Z" fill="#FFE5B4" stroke="#D4A373" stroke-width="2.5" stroke-linejoin="round" />
+          <!-- つの -->
+          <line x1="316" y1="220" x2="313" y2="206" stroke="#D4A373" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="322" y1="219" x2="325" y2="206" stroke="#D4A373" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="313" cy="205" r="3" fill="#3B2F2F" />
+          <circle cx="325" cy="205" r="3" fill="#3B2F2F" />
+          <!-- から -->
+          <circle cx="294" cy="216" r="18" fill="#F4A261" stroke="#C87434" stroke-width="3" />
+          <path d="M294 216 m-8 0 a8 8 0 1 0 16 0 a5 5 0 1 0 -10 0" stroke="#FFF3B0" stroke-width="2.5" fill="none" />
+        </g>
+
+        <!-- まるい葉っぱ（中央） -->
+        <g class="leaf-puff">
+          <path d="M300 320 Q300 288 300 276" stroke="#5C8D3E" stroke-width="5.5" stroke-linecap="round" fill="none" />
+          <circle cx="300" cy="240" r="46" class="leaf-body" fill="#52B788" stroke="#388E66" stroke-width="3.5" />
+          <path d="M300 206 L300 276 M300 232 L280 218 M300 246 L320 232" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+        </g>
+      </g>
+    </g>
+
+    <!-- 右：まるい葉っぱ＆小鳥 -->
+    <g id="wrap-right" class="sway-r">
+      <g id="leaf-unit-2" class="step-green">
+        <!-- 葉っぱの後ろから出てくる小鳥 -->
+        <g class="creature bird-anim">
+          <ellipse cx="452" cy="216" rx="22" ry="18" fill="#FFD166" stroke="#E09F3E" stroke-width="3" />
+          <circle cx="465" cy="204" r="13" fill="#FFD166" stroke="#E09F3E" stroke-width="3" />
+          <polygon points="477,203 488,206 477,210" fill="#FF7B54" />
+          <circle cx="468" cy="202" r="2.8" fill="#3B2F2F" />
+          <ellipse cx="446" cy="216" rx="10" ry="6" transform="rotate(-12 446 216)" fill="#FFE8A3" />
+        </g>
+
+        <!-- まるい葉っぱ（右） -->
+        <g class="leaf-puff">
+          <path d="M452 310 Q452 282 452 272" stroke="#5C8D3E" stroke-width="5" stroke-linecap="round" fill="none" />
+          <circle cx="452" cy="242" r="42" class="leaf-body" fill="#52B788" stroke="#388E66" stroke-width="3.5" />
+          <path d="M452 212 L452 274 M452 236 L434 224 M452 248 L470 235" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+        </g>
+      </g>
+    </g>
+
+  </svg>
+</div>
+
+<script>
+  const touchArea = document.getElementById('touch-area');
+  const svgScene = document.getElementById('meadow-scene');
+
+  const leafConfigs = [
+    { id: 'leaf-unit-0', cx: 148, cy: 242, chord: [523.25, 659.25, 783.99] },
+    { id: 'leaf-unit-1', cx: 300, cy: 240, chord: [587.33, 739.99, 880.00] },
+    { id: 'leaf-unit-2', cx: 452, cy: 242, chord: [659.25, 783.99, 1046.50] }
+  ];
+
+  // 0: 緑, 1: 黄緑, 2: 黄色（生き物が出現）
+  const states = [0, 0, 0];
+  let nextLeafIdx = 0;
+  let isLocked = false;
+  let audioCtx = null;
+
+  function setLeafColor(el, fill, stroke) {
+    el.querySelectorAll('.leaf-body').forEach(node => {
+      node.setAttribute('fill', fill);
+      if (node.hasAttribute('stroke')) {
+        node.setAttribute('stroke', stroke);
+      }
+    });
+  }
+
+  function playGentleTone(type, chord) {
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+
+      const playNote = (freq, start, dur, peak = 0.14) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(peak, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.03);
+      };
+
+      if (type === 'yellowgreen') {
+        // 緑 → 黄緑
+        playNote(440, now, 0.25, 0.13);
+        playNote(523.25, now + 0.07, 0.28, 0.12);
+      } else if (type === 'yellowPop') {
+        // 黄緑 → 黄色＆生き物がひょっこり
+        chord.forEach((f, i) => {
+          playNote(f, now + i * 0.08, 0.45, 0.13);
+        });
+      } else if (type === 'reset') {
+        // 元の緑へ戻る
+        playNote(523.25, now, 0.22, 0.1);
+        playNote(392.00, now + 0.07, 0.26, 0.09);
+      }
+    } catch (e) {}
+  }
+
+  // 0.4〜0.8秒（400〜800ms）のランダムロック
+  function lockTemporarily() {
+    isLocked = true;
+    const duration = Math.floor(Math.random() * 401) + 400;
+    setTimeout(() => {
+      isLocked = false;
+    }, duration);
+  }
+
+  function pickTargetIndex(clientX, clientY) {
+    if (typeof clientX === 'number' && typeof clientY === 'number') {
+      const rect = svgScene.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const svgX = ((clientX - rect.left) / rect.width) * 600;
+        const svgY = ((clientY - rect.top) / rect.height) * 500;
+
+        let bestIdx = 0;
+        let minDist = Infinity;
+        leafConfigs.forEach((cfg, idx) => {
+          const dist = Math.hypot(svgX - cfg.cx, svgY - cfg.cy);
+          if (dist < minDist) {
+            minDist = dist;
+            bestIdx = idx;
+          }
+        });
+        return bestIdx;
+      }
+    }
+    const idx = nextLeafIdx;
+    nextLeafIdx = (nextLeafIdx + 1) % leafConfigs.length;
+    return idx;
+  }
+
+  function handleInteract(e) {
+    if (e) e.preventDefault();
+    if (isLocked) return;
+
+    lockTemporarily();
+
+    const idx = pickTargetIndex(e?.clientX, e?.clientY);
+    const cfg = leafConfigs[idx];
+    const el = document.getElementById(cfg.id);
+    const current = states[idx];
+
+    if (current === 0) {
+      // 緑 → 黄緑
+      setLeafColor(el, '#9EF01A', '#6A994E');
+      el.classList.remove('step-green', 'step-yellow');
+      el.classList.add('step-yellowgreen');
+      playGentleTone('yellowgreen', cfg.chord);
+      states[idx] = 1;
+
+    } else if (current === 1) {
+      // 黄緑 → 黄色＆後ろから生き物がひょっこり／飛び出す
+      setLeafColor(el, '#FFE066', '#E09F3E');
+      el.classList.remove('step-yellowgreen');
+      el.classList.add('step-yellow');
+      playGentleTone('yellowPop', cfg.chord);
+      states[idx] = 2;
+
+    } else {
+      // 元の緑へ戻る
+      setLeafColor(el, '#52B788', '#388E66');
+      el.classList.remove('step-yellowgreen', 'step-yellow');
+      el.classList.add('step-green');
+      playGentleTone('reset', cfg.chord);
+      states[idx] = 0;
+    }
+  }
+
+  touchArea.addEventListener('pointerdown', handleInteract);
+</script>
+
+</body>
+</html>
